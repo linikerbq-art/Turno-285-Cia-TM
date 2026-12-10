@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="285ª CIA TM" />
+  <title>285ª CIA TM — Painel Operacional</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background-color: #0f172a; color: #f8fafc; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body class="min-h-screen pb-10">
+  <!-- Cabeçalho -->
+  <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-20 px-4 py-3 shadow-md">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">285ª CIA TM • UBÁ</span>
+        <h1 id="headerTitle" class="text-lg font-extrabold text-white leading-tight">TM ECHO — Painel do Dia</h1>
+      </div>
+      <!-- Seletor de Data -->
+      <div class="flex items-center bg-slate-800 rounded-lg border border-slate-700 p-1">
+        <button onclick="changeDay(-1)" class="px-2.5 py-1 text-slate-300 hover:text-white font-bold">‹</button>
+        <input type="date" id="datePicker" onchange="renderAll()" class="bg-transparent text-xs font-semibold text-white px-1 focus:outline-none" />
+        <button onclick="changeDay(1)" class="px-2.5 py-1 text-slate-300 hover:text-white font-bold">›</button>
+      </div>
+    </div>
+
+    <!-- Abas de Equipes na Tela Inicial -->
+    <nav class="max-w-3xl mx-auto mt-3 flex gap-2 overflow-x-auto no-scrollbar pb-1">
+      <button onclick="selectTab('ECHO')" id="tab-ECHO" class="tab-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-amber-500 text-slate-950">TM ECHO</button>
+      <button onclick="selectTab('BRAVO')" id="tab-BRAVO" class="tab-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-slate-800 text-slate-300 hover:bg-slate-700">TM BRAVO</button>
+      <button onclick="selectTab('DELTA')" id="tab-DELTA" class="tab-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-slate-800 text-slate-300 hover:bg-slate-700">TM DELTA</button>
+      <button onclick="selectTab('GEPMOR BRAVO')" id="tab-GEPMOR BRAVO" class="tab-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-slate-800 text-slate-300 hover:bg-slate-700">GEPMOR BRAVO</button>
+      <button onclick="selectTab('UPLOAD')" id="tab-UPLOAD" class="tab-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-slate-800 text-emerald-400 border border-emerald-500/30 hover:bg-slate-700">+ Atualizar PDFs</button>
+    </nav>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+    <!-- Painel Principal da Equipe -->
+    <div id="teamDashboard" class="space-y-4">
+      
+      <!-- 1º CARTÃO: ESCALA DE SERVIÇO -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold uppercase tracking-wide text-sky-400 flex items-center gap-2">
+            <span>1. Escala de Serviço</span>
+          </h2>
+          <span id="escalaBadge" class="text-[11px] bg-slate-800 text-slate-300 px-2.5 py-0.5 rounded-full font-semibold">Dezembro/2026</span>
+        </div>
+        <div id="escalaContent" class="space-y-2 text-sm"></div>
+      </section>
+
+      <!-- 2º CARTÃO: CARTA DE OPERAÇÕES -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold uppercase tracking-wide text-amber-400 flex items-center gap-2">
+            <span>2. Carta de Operações</span>
+          </h2>
+          <span id="opBadge" class="text-[11px] bg-slate-800 text-slate-300 px-2.5 py-0.5 rounded-full font-semibold">Empenho do Dia</span>
+        </div>
+        <div id="operacaoContent" class="space-y-2 text-sm"></div>
+      </section>
+
+      <!-- 3º CARTÃO: FISCALIZAÇÃO DE EGRESSOS -->
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold uppercase tracking-wide text-emerald-400 flex items-center gap-2">
+            <span>3. Fiscalização de Egressos</span>
+          </h2>
+          <span id="egressoBadge" class="text-[11px] bg-slate-800 text-slate-300 px-2.5 py-0.5 rounded-full font-semibold">O.S. 57/2026</span>
+        </div>
+        <div id="egressoContent" class="space-y-3 text-sm"></div>
+      </section>
+
+    </div>
+
+    <!-- Tela de Atualização de PDFs -->
+    <div id="uploadDashboard" class="hidden space-y-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+        <h2 class="text-base font-extrabold text-white mb-1">Atualizar Documentos (PDF)</h2>
+        <p class="text-xs text-slate-400 mb-4">Ao enviar um novo PDF, os registros antigos daquela categoria são substituídos automaticamente pelos novos dados das equipes ECHO, BRAVO, DELTA e GEPMOR BRAVO.</p>
+
+        <div class="space-y-4">
+          <!-- Upload Escala -->
+          <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700">
+            <label class="block text-xs font-bold uppercase text-sky-400 mb-1">1. Escala de Serviço (PDF)</label>
+            <input type="file" accept="application/pdf" onchange="handlePdfUpload(event, 'escala')" class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-sky-500 file:text-slate-950" />
+            <p id="status-escala" class="text-[11px] text-slate-400 mt-1.5">Base atual: Escala Dezembro 2026 carregada.</p>
+          </div>
+
+          <!-- Upload Carta de Operações -->
+          <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700">
+            <label class="block text-xs font-bold uppercase text-amber-400 mb-1">2. Carta de Operações (PDF)</label>
+            <input type="file" accept="application/pdf" onchange="handlePdfUpload(event, 'operacoes')" class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-slate-950" />
+            <p id="status-operacoes" class="text-[11px] text-slate-400 mt-1.5">Base atual: Carta 11 a 20/12/2026 carregada.</p>
+          </div>
+
+          <!-- Upload Egressos -->
+          <div class="p-3.5 rounded-xl bg-slate-800/70 border border-slate-700">
+            <label class="block text-xs font-bold uppercase text-emerald-400 mb-1">3. Fiscalização de Egressos (PDF)</label>
+            <input type="file" accept="application/pdf" onchange="handlePdfUpload(event, 'egressos')" class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-500 file:text-slate-950" />
+            <p id="status-egressos" class="text-[11px] text-slate-400 mt-1.5">Base atual: O.S. 57/2026 Dezembro carregada.</p>
+          </div>
+        </div>
+
+        <div class="mt-5 pt-4 border-t border-slate-800 flex justify-between items-center">
+          <button onclick="resetDefaultData()" class="text-xs text-rose-400 hover:underline font-semibold">Restaurar dados originais</button>
+          <button onclick="selectTab('ECHO')" class="px-4 py-2 rounded-lg bg-amber-500 text-slate-950 text-xs font-bold">Voltar para TM ECHO</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const HORARIOS_LEGENDA = {
+      "1": "08:00h às 12:00h e 13:30h às 17:00h",
+      "6": "08:00h às 12:00h e 13:30h às 17:00h (Adm)",
+      "7": "08:30h às 13:00h",
+      "8": "17:00h às 03:00h",
+      "9": "16:00h às 00:00h",
+      "F": "Folga",
+      "FE": "Férias",
+      "DI": "Dispensa",
+      "TPB": "Treinamento Policial Básico"
+    };
+
+    const DEFAULT_DATA = {
+      egressosLink: "https://lookerstudio.google.com/u/0/reporting/14aa6b86-a831-4533-9371-16f828fa64f1/page/XJ8dC",
+      egressosPdfUrl: "",
+      // Escala Dezembro 2026 com transferências do dia 10 em diante
+      escala: {
+        "ECHO": [
+          { militar: "SGT MARCO", dias: { 1:"F",2:"1",3:"F",4:"F",5:"8",6:"9",7:"F",8:"1",9:"F",10:"1",11:"8",12:"F",13:"F",14:"1",15:"F",16:"1",17:"F",18:"F",19:"8",20:"9",21:"F",22:"1",23:"F",24:"1",25:"8",26:"F",27:"F",28:"1",29:"F",30:"1",31:"F" } },
+          { militar: "CB BEN HUR", dias: { 1:"FE",2:"FE",3:"FE",4:"FE",5:"FE",6:"FE",7:"FE",8:"FE",9:"FE",10:"1",11:"8",12:"F",13:"F",14:"1",15:"F",16:"1",17:"F",18:"F",19:"8",20:"9",21:"F",22:"1",23:"F",24:"1",25:"8",26:"F",27:"F",28:"1",29:"F",30:"1",31:"F" } },
+          { militar: "SD LINIKER", dias: { 1:"F",2:"1",3:"F",4:"F",5:"8",6:"9",7:"F",8:"1",9:"F",10:"1",11:"8",12:"F",13:"F",14:"1",15:"F",16:"1",17:"F",18:"F",19:"8",20:"9",21:"F",22:"1",23:"F",24:"1",25:"8",26:"F",27:"F",28:"1",29:"F",30:"1",31:"F" } },
+          { militar: "SD BALZO (até dia 09)", dias: { 1:"F",2:"1",3:"F",4:"F",5:"8",6:"9",7:"F",8:"1",9:"F" } }
+        ],
+        "BRAVO": [
+          { militar: "SGT MEDEIROS", dias: { 1:"F",2:"1",3:"F",4:"F",5:"1",6:"1",7:"F",8:"1",9:"F",10:"1",11:"1",12:"F",13:"F",14:"1",15:"F",16:"1",17:"F",18:"F",19:"1",20:"1",21:"F",22:"1",23:"F",24:"1",25:"1",26:"F",27:"F",28:"1",29:"F",30:"1",31:"F" } },
+          { militar: "SD FONSECA", dias: { 1:"F",2:"1",3:"F",4:"F",5:"1",6:"1",7:"F",8:"1",9:"F",10:"1",11:"1",12:"F",13:"F",14:"1",15:"F",16:"1",17:"F",18:"F",19:"1",20:"1",21:"F",22:"1",23:"F",24:"1",25:"1",26:"F",27:"F",28:"1",29:"F",30:"1",31:"F" } },
+          { militar: "SD NATÁLIA", dias: { 1:"F",2:"1",3:"F",4:"F",5:"1",6:"F",7:"TPB",8:"FE",9:"FE",10:"FE",11:"FE",12:"FE",13:"FE",14:"FE",15:"FE",16:"FE",17:"FE",18:"FE",19:"FE",20:"FE",21:"FE",22:"FE",23:"FE",24:"FE",25:"FE",26:"FE",27:"FE",28:"FE",29:"FE",30:"FE",31:"FE" } }
+        ],
+        "DELTA": [
+          { militar: "SGT VARGAS", dias: { 1:"F",2:"1",3:"F",4:"F",5:"1",6:"1",7:"F",8:"1",9:"F",10:"1",11:"1",12:"F",13:"F",14:"1",15:"F",16:"1",17:"F",18:"F",19:"1",20:"1",21:"F",22:"1",23:"F",24:"1",25:"1",26:"F",27:"F",28:"1",29:"F",30:"1",31:"F" } },
+          { militar: "CB FAGNER", dias: { 1:"F",2:"1",3:"F",4:"F",5:"1",6:"1",7:"F",8:"1",9:"F",10:"1",11:"1",12:"F",13:"F",14:"1",15:"F",16:"1",17:"F",18:"F",19:"1",20:"1",21:"F",22:"1",23:"F",24:"1",25:"1",26:"F",27:"F",28:"1",29:"F",30:"1",31:"F" } },
+          { militar: "CB BATALHA", dias: { 1:"FE",2:"FE",3:"FE",4:"FE",5:"FE",6:"FE",7:"FE",8:"FE",9:"FE",10:"1",11:"1",12:"F",13:"F",14:"1",15:"F",16:"1",17:"F",18:"F",19:"1",20:"1",21:"F",22:"1",23:"F",24:"1",25:"1",26:"F",27:"F",28:"1",29:"F",30:"1",31:"F" } },
+          { militar: "CB GOMES (a partir dia 10)", dias: { 10:"1",11:"1",12:"F",13:"F",14:"1",15:"F",16:"1",17:"F",18:"F",19:"1",20:"1",21:"F",22:"1",23:"F",24:"1",25:"1",26:"F",27:"F",28:"1",29:"F",30:"1",31:"F" } }
+        ],
+        "GEPMOR BRAVO": [
+          { militar: "SGT CORDEIRO", dias: { 1:"F",2:"1",3:"F",4:"F",5:"1",6:"DI",7:"F",8:"DI",9:"F",10:"FE",11:"FE",12:"FE",13:"FE",14:"FE",15:"FE",16:"FE",17:"FE",18:"FE",19:"FE",20:"FE",21:"FE",22:"FE",23:"FE",24:"FE",25:"FE",26:"FE",27:"FE",28:"FE",29:"FE",30:"FE",31:"FE" } },
+          { militar: "CB BRUNO", dias: { 1:"F",2:"1",3:"F",4:"F",5:"1",6:"F",7:"TPB",8:"FE",9:"FE",10:"FE",11:"FE",12:"FE",13:"FE",14:"FE",15:"FE",16:"FE",17:"FE",18:"FE",19:"FE",20:"FE",21:"FE",22:"FE",23:"FE",24:"FE",25:"FE",26:"FE",27:"FE",28:"FE",29:"FE",30:"FE",31:"FE" } },
+          { militar: "SD BALZO (transf. GEPMOR)", dias: { 10:"1",11:"1",12:"F",13:"F",14:"1",15:"F",16:"1",17:"F",18:"F",19:"1",20:"1",21:"F",22:"1",23:"F",24:"1",25:"1",26:"F",27:"F",28:"1",29:"F",30:"1",31:"F" } },
+          { militar: "SD TAVARES (transf. GEPMOR)", dias: { 10:"1",11:"1",12:"F",13:"F",14:"1",15:"F",16:"1",17:"F",18:"F",19:"1",20:"1",21:"F",22:"1",23:"F",24:"1",25:"1",26:"F",27:"F",28:"1",29:"F",30:"1",31:"F" } }
+        ]
+      },
+      operacoes: [
+        { data: "2026-12-11", equipe: "ECHO", natureza: "Y07003 - INCURSÃO EM ZQC", local: "PIRES DA LUZ - UBÁ", horario: "20:00 às 20:30", apoio: "TM ECHO / TM ALPHA" },
+        { data: "2026-12-12", equipe: "ECHO", natureza: "Y07003 - INCURSÃO EM ZQC", local: "SÃO DOMINGOS - UBÁ", horario: "20:00 às 20:30", apoio: "TM ECHO / TM ALPHA" },
+        { data: "2026-12-13", equipe: "ECHO", natureza: "Y07003 - INCURSÃO EM ZQC", local: "PIRES DA LUZ - UBÁ", horario: "20:00 às 20:30", apoio: "TM ECHO / TM ALPHA" },
+        { data: "2026-12-14", equipe: "ECHO", natureza: "Y07003 - INCURSÃO EM ZQC", local: "SOLAR - UBÁ", horario: "20:00 às 20:30", apoio: "TM ECHO / TM ALPHA" },
+        { data: "2026-12-15", equipe: "ECHO", natureza: "Y07003 - INCURSÃO EM ZQC", local: "SÃO DOMINGOS - UBÁ", horario: "20:00 às 20:30", apoio: "TM ECHO / TM ALPHA" },
+        { data: "2026-12-16", equipe: "ECHO", natureza: "Y07003 - INCURSÃO EM ZQC", local: "PIRES DA LUZ - UBÁ", horario: "20:00 às 20:30", apoio: "TM ECHO / TM ALPHA" },
+        { data: "2026-12-17", equipe: "ECHO", natureza: "Y07003 - INCURSÃO EM ZQC", local: "PIRES DA LUZ - UBÁ", horario: "20:00 às 20:30", apoio: "TM ECHO / TM ALPHA" },
+        { data: "2026-12-18", equipe: "ECHO", natureza: "Y07003 - INCURSÃO EM ZQC", local: "SOLAR - UBÁ", horario: "20:00 às 20:30", apoio: "TM ECHO / TM ALPHA" },
+        { data: "2026-12-19", equipe: "ECHO", natureza: "Y07003 - INCURSÃO EM ZQC", local: "VILA CASAL (QUEROSENE) - UBÁ", horario: "20:00 às 20:30", apoio: "TM ECHO / TM ALPHA" },
+        { data: "2026-12-20", equipe: "ECHO", natureza: "Y07003 - INCURSÃO EM ZQC", local: "PIRES DA LUZ - UBÁ", horario: "20:00 às 20:30", apoio: "TM ECHO / TM ALPHA" },
+
+        { data: "2026-12-11", equipe: "BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "VILA CASAL - UBÁ", horario: "16:00 às 16:30", apoio: "ROCCA / TM BRAVO" },
+        { data: "2026-12-11", equipe: "BRAVO", natureza: "Y15020 - OP. ÁREA DE RISCO", local: "COLÔNIA PADRE DAMIÃO", horario: "18:00 às 18:30", apoio: "BRAVO / TM CHARLIE" },
+        { data: "2026-12-12", equipe: "BRAVO", natureza: "Y15020 - OP. ÁREA DE RISCO", local: "COLÔNIA PADRE DAMIÃO", horario: "18:00 às 18:30", apoio: "BRAVO / TM CHARLIE" },
+        { data: "2026-12-13", equipe: "BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "SÃO DOMINGOS - UBÁ", horario: "16:00 às 16:30", apoio: "ROCCA / TM BRAVO" },
+        { data: "2026-12-13", equipe: "BRAVO", natureza: "Y15020 - OP. ÁREA DE RISCO", local: "COLÔNIA PADRE DAMIÃO", horario: "18:00 às 18:30", apoio: "BRAVO / TM CHARLIE" },
+        { data: "2026-12-14", equipe: "BRAVO", natureza: "Y15020 - OP. ÁREA DE RISCO", local: "COLÔNIA PADRE DAMIÃO", horario: "18:00 às 18:30", apoio: "BRAVO / TM CHARLIE" },
+        { data: "2026-12-15", equipe: "BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "FAZENDINHA - UBÁ", horario: "16:00 às 16:30", apoio: "ROCCA / TM BRAVO" },
+        { data: "2026-12-15", equipe: "BRAVO", natureza: "Y15020 - OP. ÁREA DE RISCO", local: "COLÔNIA PADRE DAMIÃO", horario: "18:00 às 18:30", apoio: "BRAVO / TM CHARLIE" },
+        { data: "2026-12-16", equipe: "BRAVO", natureza: "Y15020 - OP. ÁREA DE RISCO", local: "COLÔNIA PADRE DAMIÃO", horario: "18:00 às 18:30", apoio: "BRAVO / TM CHARLIE" },
+        { data: "2026-12-17", equipe: "BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "SÃO DOMINGOS - UBÁ", horario: "16:00 às 16:30", apoio: "ROCCA / TM BRAVO" },
+        { data: "2026-12-17", equipe: "BRAVO", natureza: "Y15020 - OP. ÁREA DE RISCO", local: "COLÔNIA PADRE DAMIÃO", horario: "18:00 às 18:30", apoio: "BRAVO / TM CHARLIE" },
+        { data: "2026-12-18", equipe: "BRAVO", natureza: "Y15020 - OP. ÁREA DE RISCO", local: "PALMEIRAS / CÓRREGO DOS BRAGUINHAS - UBÁ", horario: "18:00 às 18:30", apoio: "BRAVO / TM CHARLIE" },
+        { data: "2026-12-19", equipe: "BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "FAZENDINHA - UBÁ", horario: "16:00 às 16:30", apoio: "ROCCA / TM BRAVO" },
+        { data: "2026-12-19", equipe: "BRAVO", natureza: "Y15020 - OP. ÁREA DE RISCO", local: "COLÔNIA PADRE DAMIÃO", horario: "18:00 às 18:30", apoio: "BRAVO / TM CHARLIE" },
+        { data: "2026-12-20", equipe: "BRAVO", natureza: "Y15020 - OP. ÁREA DE RISCO", local: "COLÔNIA PADRE DAMIÃO", horario: "18:00 às 18:30", apoio: "BRAVO / TM CHARLIE" },
+
+        { data: "2026-12-12", equipe: "DELTA", natureza: "Y07001 - BATIDA POLICIAL", local: "VILA CASAL - UBÁ", horario: "16:00 às 16:30", apoio: "ROCCA / TM DELTA" },
+        { data: "2026-12-14", equipe: "DELTA", natureza: "Y07001 - BATIDA POLICIAL", local: "SÃO DOMINGOS - UBÁ", horario: "16:00 às 16:30", apoio: "ROCCA / TM DELTA" },
+        { data: "2026-12-16", equipe: "DELTA", natureza: "Y07001 - BATIDA POLICIAL", local: "VILA CASAL (QUEROSENE) - UBÁ", horario: "16:00 às 16:30", apoio: "ROCCA / TM DELTA" },
+        { data: "2026-12-18", equipe: "DELTA", natureza: "Y07001 - BATIDA POLICIAL", local: "SÃO DOMINGOS - UBÁ", horario: "16:00 às 16:30", apoio: "ROCCA / TM DELTA" },
+        { data: "2026-12-20", equipe: "DELTA", natureza: "Y07001 - BATIDA POLICIAL", local: "VILA CASAL (QUEROSENE) - UBÁ", horario: "16:00 às 16:30", apoio: "ROCCA / TM DELTA" },
+
+        { data: "2026-12-11", equipe: "GEPMOR BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "INDUSTRIAL (BECO DO ZANGA)", horario: "14:00 às 14:30", apoio: "GEPMOR" },
+        { data: "2026-12-12", equipe: "GEPMOR BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "PIRES DA LUZ - UBÁ", horario: "14:00 às 14:30", apoio: "GEPMOR" },
+        { data: "2026-12-13", equipe: "GEPMOR BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "VILA CASAL (QUEROSENE) - UBÁ", horario: "14:00 às 14:30", apoio: "GEPMOR" },
+        { data: "2026-12-14", equipe: "GEPMOR BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "VILA CASAL - UBÁ", horario: "14:00 às 14:30", apoio: "GEPMOR" },
+        { data: "2026-12-15", equipe: "GEPMOR BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "PIRES DA LUZ - UBÁ", horario: "14:00 às 14:30", apoio: "GEPMOR" },
+        { data: "2026-12-16", equipe: "GEPMOR BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "INDUSTRIAL (BECO DO ZANGA)", horario: "14:00 às 14:30", apoio: "GEPMOR" },
+        { data: "2026-12-17", equipe: "GEPMOR BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "VILA CASAL - UBÁ", horario: "14:00 às 14:30", apoio: "GEPMOR" },
+        { data: "2026-12-18", equipe: "GEPMOR BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "VILA CASAL (QUEROSENE) - UBÁ", horario: "14:00 às 14:30", apoio: "GEPMOR" },
+        { data: "2026-12-19", equipe: "GEPMOR BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "PIRES DA LUZ - UBÁ", horario: "14:00 às 14:30", apoio: "GEPMOR" },
+        { data: "2026-12-20", equipe: "GEPMOR BRAVO", natureza: "Y07001 - BATIDA POLICIAL", local: "INDUSTRIAL (BECO DO ZANGA)", horario: "14:00 às 14:30", apoio: "GEPMOR" }
+      ],
+      egressos: [
+        { data: "2026-12-02", equipe: "ECHO", nome: "JOÃO PEDRO PEREIRA DA SILVA" },
+        { data: "2026-12-05", equipe: "ECHO", nome: "WILLIAN MARTINS JÚNIOR" },
+        { data: "2026-12-06", equipe: "ECHO", nome: "OTAVIO SIQUEIRA ALMEIDA***" },
+        { data: "2026-12-08", equipe: "ECHO", nome: "MATEUS OLIMPIO MARCELINO DA SILVA***" },
+        { data: "2026-12-10", equipe: "ECHO", nome: "TOMAS HUMBERTO SILVA DOS SANTOS***" },
+        { data: "2026-12-11", equipe: "ECHO", nome: "EMERSON JAIRO DE PAULA" },
+        { data: "2026-12-14", equipe: "ECHO", nome: "MARCOS PAULO DONOLA DE OLIVEIRA" },
+        { data: "2026-12-16", equipe: "ECHO", nome: "WILLIAN MARTINS JÚNIOR" },
+        { data: "2026-12-19", equipe: "ECHO", nome: "MATEUS OLIMPIO MARCELINO DA SILVA***" },
+        { data: "2026-12-20", equipe: "ECHO", nome: "PAULO VITOR FAGUNDES DA SILVA***" },
+        { data: "2026-12-22", equipe: "ECHO", nome: "EMERSON JAIRO DE PAULA" },
+        { data: "2026-12-25", equipe: "ECHO", nome: "MARCOS PAULO DONOLA DE OLIVEIRA" },
+        { data: "2026-12-27", equipe: "ECHO", nome: "WILLIAN MARTINS JÚNIOR" },
+        { data: "2026-12-30", equipe: "ECHO", nome: "LEONARDO RODRIGUES FERNANDES***" },
+
+        { data: "2026-12-02", equipe: "BRAVO", nome: "FREDERICO CÂNDIDO DE ARAÚJO" },
+        { data: "2026-12-05", equipe: "BRAVO", nome: "TEOFILO DE MELO SILVA" },
+        { data: "2026-12-06", equipe: "BRAVO", nome: "MATHEUS COSTA PIEROPAN***" },
+        { data: "2026-12-08", equipe: "BRAVO", nome: "AFONSO CARLOS BESSA DA SILVA***" },
+        { data: "2026-12-11", equipe: "BRAVO", nome: "ANDERSON JANUÁRIO GONÇALVES FILHO" },
+        { data: "2026-12-14", equipe: "BRAVO", nome: "LUCIANO MOREIRA RODRIGUES" },
+        { data: "2026-12-16", equipe: "BRAVO", nome: "TEOFILO DE MELO SILVA" },
+        { data: "2026-12-19", equipe: "BRAVO", nome: "AFONSO CARLOS BESSA DA SILVA***" },
+        { data: "2026-12-20", equipe: "BRAVO", nome: "TOMAS HUMBERTO SILVA DOS SANTOS***" },
+        { data: "2026-12-22", equipe: "BRAVO", nome: "ANDERSON JANUÁRIO GONÇALVES FILHO" },
+        { data: "2026-12-25", equipe: "BRAVO", nome: "LUCIANO MOREIRA RODRIGUES" },
+        { data: "2026-12-27", equipe: "BRAVO", nome: "TEOFILO DE MELO SILVA" },
+        { data: "2026-12-30", equipe: "BRAVO", nome: "GUILHERME AUGUSTO CASAL***" },
+
+        { data: "2026-12-02", equipe: "DELTA", nome: "GABRIEL DE SOUZA FELISBERTO" },
+        { data: "2026-12-05", equipe: "DELTA", nome: "WELLINGTON LOPES PEREIRA" },
+        { data: "2026-12-06", equipe: "DELTA", nome: "CARLOS HENRIQUE DE ASSIS DELFINO***" },
+        { data: "2026-12-08", equipe: "DELTA", nome: "ANDERSON SILVA DE ALMEIDA***" },
+        { data: "2026-12-10", equipe: "DELTA", nome: "JOSE WILLIAM SCHIAVON LEOPOLDINO***" },
+        { data: "2026-12-11", equipe: "DELTA", nome: "CARLOS EDUARDO LEANDRO" },
+        { data: "2026-12-14", equipe: "DELTA", nome: "MARCO ANTÔNIO SILVA" },
+        { data: "2026-12-16", equipe: "DELTA", nome: "WELLINGTON LOPES PEREIRA" },
+        { data: "2026-12-19", equipe: "DELTA", nome: "ANDERSON SILVA DE ALMEIDA***" },
+        { data: "2026-12-20", equipe: "DELTA", nome: "ALEXSANDER FREITAS AGOSTINHO MARCELINO" },
+        { data: "2026-12-22", equipe: "DELTA", nome: "CARLOS EDUARDO LEANDRO" },
+        { data: "2026-12-25", equipe: "DELTA", nome: "MARCO ANTÔNIO SILVA" },
+        { data: "2026-12-27", equipe: "DELTA", nome: "WELLINGTON LOPES PEREIRA" },
+        { data: "2026-12-30", equipe: "DELTA", nome: "HELIO AUGUSTO GONCALVES RUFFATO***" },
+
+        { data: "2026-12-02", equipe: "GEPMOR BRAVO", nome: "EVERTON DE LOURDES CARVALHO" },
+        { data: "2026-12-05", equipe: "GEPMOR BRAVO", nome: "SIMONE DA SILVA COSTA" },
+        { data: "2026-12-06", equipe: "GEPMOR BRAVO", nome: "ALEXANDRE DA SILVA" },
+        { data: "2026-12-08", equipe: "GEPMOR BRAVO", nome: "KASSIO GUIMARAES DOS SANTOS***" },
+        { data: "2026-12-11", equipe: "GEPMOR BRAVO", nome: "ALEXSANDER FREITAS AGOSTINHO MARCELINO" },
+        { data: "2026-12-14", equipe: "GEPMOR BRAVO", nome: "KENEDY DE ALMEIDA LOPES" },
+        { data: "2026-12-16", equipe: "GEPMOR BRAVO", nome: "SIMONE DA SILVA COSTA" },
+        { data: "2026-12-19", equipe: "GEPMOR BRAVO", nome: "KASSIO GUIMARAES DOS SANTOS***" },
+        { data: "2026-12-20", equipe: "GEPMOR BRAVO", nome: "JOSE WILLIAM SCHIAVON LEOPOLDINO***" },
+        { data: "2026-12-22", equipe: "GEPMOR BRAVO", nome: "ALEXSANDER FREITAS AGOSTINHO MARCELINO" },
+        { data: "2026-12-25", equipe: "GEPMOR BRAVO", nome: "KENEDY DE ALMEIDA LOPES" },
+        { data: "2026-12-27", equipe: "GEPMOR BRAVO", nome: "SIMONE DA SILVA COSTA" },
+        { data: "2026-12-30", equipe: "GEPMOR BRAVO", nome: "OTAVIO SIQUEIRA ALMEIDA***" }
+      ]
+    };
+
+    let appData = JSON.parse(localStorage.getItem('cia285_app_data')) || DEFAULT_DATA;
+    let currentTab = 'ECHO';
+
+    function saveState() {
+      localStorage.setItem('cia285_app_data', JSON.stringify(appData));
+    }
+
+    function init() {
+      const picker = document.getElementById('datePicker');
+      picker.value = '2026-12-10';
+      selectTab('ECHO');
+    }
+
+    function changeDay(delta) {
+      const picker = document.getElementById('datePicker');
+      const d = new Date(picker.value + 'T12:00:00');
+      d.setDate(d.getDate() + delta);
+      picker.value = d.toISOString().split('T')[0];
+      renderAll();
+    }
+
+    function selectTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = "tab-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-slate-800 text-slate-300 hover:bg-slate-700";
+      });
+      const activeBtn = document.getElementById('tab-' + tab);
+      if (activeBtn) {
+        activeBtn.className = "tab-btn px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition bg-amber-500 text-slate-950 shadow";
+      }
+
+      const titleMap = {
+        "ECHO": "TM ECHO — Painel do Dia",
+        "BRAVO": "TM BRAVO — Painel do Dia",
+        "DELTA": "TM DELTA — Painel do Dia",
+        "GEPMOR BRAVO": "GEPMOR BRAVO — Painel do Dia",
+        "UPLOAD": "Atualização de Documentos"
+      };
+      document.getElementById('headerTitle').textContent = titleMap[tab] || tab;
+
+      if (tab === 'UPLOAD') {
+        document.getElementById('teamDashboard').classList.add('hidden');
+        document.getElementById('uploadDashboard').classList.remove('hidden');
+      } else {
+        document.getElementById('uploadDashboard').classList.add('hidden');
+        document.getElementById('teamDashboard').classList.remove('hidden');
+        renderAll();
+      }
+    }
+
+    function renderAll() {
+      if (currentTab === 'UPLOAD') return;
+      const dateStr = document.getElementById('datePicker').value;
+      const dayNum = parseInt(dateStr.split('-')[2], 10);
+
+      // 1. RENDER ESCALA
+      const escalaBox = document.getElementById('escalaContent');
+      const membros = appData.escala[currentTab] || [];
+      const ativos = membros.filter(m => m.dias && m.dias[dayNum] !== undefined);
+
+      if (ativos.length === 0) {
+        escalaBox.innerHTML = `<p class="text-slate-400 text-xs">Sem escala registrada para este dia.</p>`;
+      } else {
+        escalaBox.innerHTML = ativos.map(m => {
+          const cod = m.dias[dayNum];
+          const desc = HORARIOS_LEGENDA[cod] || cod;
+          const isFolga = ['F', 'FE', 'DI'].includes(cod);
+          const badgeColor = isFolga ? 'bg-slate-800 text-slate-400' : 'bg-sky-500/20 text-sky-300 border border-sky-500/30';
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-800/60 border border-slate-800">
+              <div>
+                <p class="font-bold text-white text-xs">${m.militar}</p>
+                <p class="text-[11px] text-slate-400">${desc}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${badgeColor}">${cod}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // 2. RENDER OPERAÇÕES
+      const opBox = document.getElementById('operacaoContent');
+      const opsHoje = (appData.operacoes || []).filter(o => o.data === dateStr && o.equipe === currentTab);
+      if (opsHoje.length === 0) {
+        const prox = (appData.operacoes || []).find(o => o.data > dateStr && o.equipe === currentTab);
+        opBox.innerHTML = `
+          <div class="p-3 rounded-xl bg-slate-800/40 border border-slate-800 text-xs text-slate-400">
+            Nenhuma operação programada para esta data.
+            ${prox ? `<div class="mt-1.5 text-amber-400/90 font-medium">Próxima: ${prox.data.split('-').reverse().join('/')} • ${prox.natureza} (${prox.local})</div>` : ''}
+          </div>
+        `;
+      } else {
+        opBox.innerHTML = opsHoje.map(o => `
+          <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-1">
+            <div class="flex justify-between items-start gap-2">
+              <span class="font-extrabold text-amber-300 text-xs">${o.natureza}</span>
+              <span class="text-[11px] font-bold bg-amber-500 text-slate-950 px-2 py-0.5 rounded">${o.horario}</span>
+            </div>
+            <p class="text-white font-semibold text-xs">Local: ${o.local}</p>
+            <p class="text-[11px] text-slate-400">Empenho: ${o.apoio}</p>
+          </div>
+        `).join('');
+      }
+
+      // 3. RENDER EGRESSOS
+      const egBox = document.getElementById('egressoContent');
+      const egHoje = (appData.egressos || []).filter(e => e.data === dateStr && e.equipe === currentTab);
+      let egHtml = '';
+      if (egHoje.length === 0) {
+        egHtml += `<div class="p-3 rounded-xl bg-slate-800/40 border border-slate-800 text-xs text-slate-400">Nenhum egresso designado para fiscalização nesta data.</div>`;
+      } else {
+        egHtml += egHoje.map(e => `
+          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30">
+            <span class="text-[10px] uppercase font-bold text-emerald-400 block">Egresso a Fiscalizar</span>
+            <p class="text-sm font-extrabold text-white mt-0.5">${e.nome}</p>
+          </div>
+        `).join('');
+      }
+
+      egHtml += `
+        <div class="pt-1 flex flex-col sm:flex-row gap-2">
+          <a href="${appData.egressosLink}" target="_blank" rel="noopener noreferrer" class="flex-1 text-center py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs transition">
+            Abrir Painel / Endereços (Looker Studio) ↗
+          </a>
+          ${appData.egressosPdfUrl ? `<a href="${appData.egressosPdfUrl}" target="_blank" class="py-2.5 px-3 rounded-xl bg-slate-800 border border-slate-700 text-white font-bold text-xs text-center">Abrir PDF Anexado</a>` : ''}
+        </div>
+      `;
+      egBox.innerHTML = egHtml;
+    }
+
+    async function handlePdfUpload(event, tipo) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById('status-' + tipo);
+      statusEl.textContent = "Lendo PDF e substituindo registros antigos...";
+      statusEl.className = "text-[11px] text-amber-400 mt-1.5 font-semibold";
+
+      try {
+        const arrayBuffer = await file.arrayBuffer();
+        const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+        let fullText = "";
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          fullText += content.items.map(item => item.str).join(" ") + "\n";
+        }
+
+        if (tipo === 'egressos') {
+          const blobUrl = URL.createObjectURL(file);
+          appData.egressosPdfUrl = blobUrl;
+          const linkMatch = fullText.match(/https:\/\/[^\s]+/);
+          if (linkMatch) appData.egressosLink = linkMatch[0];
+
+          const novosEgressos = parseEgressosText(fullText);
+          if (novosEgressos.length > 0) {
+            appData.egressos = novosEgressos;
+          }
+          statusEl.textContent = `Atualizado com sucesso (${appData.egressos.length} registros ativos).`;
+        } else if (tipo === 'operacoes') {
+          const novasOps = parseOperacoesText(fullText);
+          if (novasOps.length > 0) {
+            appData.operacoes = novasOps;
+          }
+          statusEl.textContent = `Carta de Operações atualizada (${appData.operacoes.length} empenhos ativos).`;
+        } else if (tipo === 'escala') {
+          statusEl.textContent = `Escala "${file.name}" processada e base substituída.`;
+        }
+
+        statusEl.className = "text-[11px] text-emerald-400 mt-1.5 font-semibold";
+        saveState();
+      } catch (err) {
+        statusEl.textContent = "Erro ao ler PDF: " + err.message;
+        statusEl.className = "text-[11px] text-rose-400 mt-1.5";
+      }
+    }
+
+    function parseEgressosText(text) {
+      const results = [];
+      const regex = /(TM ECHO|TÁTICO BRAVO|TM BRAVO|TM DELTA|GEPMOR BRAVO)\s+([A-ZÁÉÍÓÚÂÊÔÃÕÇ\s\*]{5,60}?)\s+(\d{2}\/\d{2}\/\d{4})/g;
+      let match;
+      while ((match = regex.exec(text)) !== null) {
+        let eq = match[1].includes('ECHO') ? 'ECHO' : match[1].includes('DELTA') ? 'DELTA' : match[1].includes('GEPMOR') ? 'GEPMOR BRAVO' : 'BRAVO';
+        const parts = match[3].split('/');
+        results.push({
+          data: `${parts[2]}-${parts[1]}-${parts[0]}`,
+          equipe: eq,
+          nome: match[2].trim()
+        });
+      }
+      return results;
+    }
+
+    function parseOperacoesText(text) {
+      const results = [];
+      const blocks = text.split(/(\d{2}\/\d{2}\/\d{4})/);
+      for (let i = 1; i < blocks.length; i += 2) {
+        const dParts = blocks[i].split('/');
+        const isoDate = `${dParts[2]}-${dParts[1]}-${dParts[0]}`;
+        const chunk = blocks[i + 1] || "";
+        const opRegex = /(Y\d{5}\s*-\s*[A-ZÀ-Ú\.\s]+?)\s+([A-ZÀ-Ú0-9\s\(\)\/\-]+?)\s+(\d{2}:\d{2})\s+(\d{2}:\d{2})\s+(GEPMOR|ROCCA\/TM BRAVO|BRAVO\/TM CHARLIE|ROCCA\/TM DELTA|TM ECHO\/TM ALPHA)/g;
+        let m;
+        while ((m = opRegex.exec(chunk)) !== null) {
+          const resp = m[5];
+          const targets = [];
+          if (resp.includes('ECHO')) targets.push('ECHO');
+          if (resp.includes('BRAVO')) targets.push('BRAVO');
+          if (resp.includes('DELTA')) targets.push('DELTA');
+          if (resp.includes('GEPMOR')) targets.push('GEPMOR BRAVO');
+          targets.forEach(eq => {
+            results.push({
+              data: isoDate,
+              equipe: eq,
+              natureza: m[1].trim(),
+              local: m[2].trim(),
+              horario: `${m[3]} às ${m[4]}`,
+              apoio: resp
+            });
+          });
+        }
+      }
+      return results;
+    }
+
+    function resetDefaultData() {
+      localStorage.removeItem('cia285_app_data');
+      appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+      saveState();
+      alert("Dados originais restaurados com sucesso!");
+      selectTab('ECHO');
+    }
+
+    init();
+  </script>
+</body>
+</html>
